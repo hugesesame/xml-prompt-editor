@@ -445,7 +445,22 @@ const TEMPLATES = [
       role: '根気強く教えてくれる先生',
       context: '今知っていること：［知っている範囲。なければ「まったく知らない」］',
       constraints: '専門用語は、最初に出てきた時に説明する。\n身近なたとえを1つ使う。',
-      output_format: '2文の短い答え、くわしい説明、理解を確かめる質問3つの順' } } }
+      output_format: '2文の短い答え、くわしい説明、理解を確かめる質問3つの順' } } },
+  { id: 'app',
+    en: { name: 'App Development', v: {
+      task: 'Build [the app you want, such as a household budget tracker].',
+      role: 'A developer who explains things clearly to people who do not write code',
+      context: 'Who will use it: [who and when, such as my family, on their phones].\nThe problem it solves: [what is difficult today].',
+      material: 'What it must do:\n- [first thing people can do, such as record a purchase]\n- [second thing people can do, such as see the monthly total]',
+      constraints: 'It must run on [where it will be used, such as a phone browser].\nBuild only what is listed. Suggest extra features separately.\nIf something important is unclear, ask me before you start.',
+      output_format: 'A short plan first. After I approve it, the finished app, how to open it step by step, and how to check that each feature works' } },
+    ja: { name: 'アプリ開発', v: {
+      task: '［作りたいアプリ。例：家計簿アプリ］を作ってください。',
+      role: 'プログラミングを知らない人にも、わかりやすく説明できる開発者',
+      context: '使う人と場面：［例：家族がスマホで使う］\n解決したいこと：［今困っていること］',
+      material: '必要な機能：\n・［できること1。例：買い物を記録する］\n・［できること2。例：月ごとの合計を見る］',
+      constraints: '［使う場所。例：スマホのブラウザ］で動くようにする。\n書いてある機能だけを作る。追加の案は別に提案する。\n大事な点があいまいな時は、作り始める前に質問する。',
+      output_format: 'まず短い計画。私が確認したあとに、完成したアプリ、開き方の手順、機能ごとの動作の確かめ方' } } }
 ];
 
 // Only the blanks we wrote ourselves count, so a "[1]" in someone's pasted text is left alone.

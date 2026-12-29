@@ -45,7 +45,7 @@ Keep it under 150 words.
 
 ## Features
 
-- Five templates: Email Reply, Document Summary, Proofreading, Idea Brainstorm and Topic Explainer
+- Six templates: Email Reply, Document Summary, Proofreading, Idea Brainstorm, Topic Explainer and App Development
 - Your own templates, saved in the browser, with names you can change later
 - Live preview that highlights the part you are writing
 - English and Japanese
