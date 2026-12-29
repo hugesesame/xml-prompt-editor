@@ -93,6 +93,8 @@
     .btn.solid:hover { opacity: .88; }
   }
 
+  .full svg { display: none; width: 16px; height: 16px; }
+
   .lang { display: flex; border-radius: 21px; background: var(--well); box-shadow: var(--inset); padding: 4px; }
   .lang button { min-height: 34px; padding: 0 14px; border-radius: 17px; font-size: 14px; color: var(--muted); }
   .lang button[aria-pressed="true"] { background: var(--panel); box-shadow: var(--raised-s); color: var(--ink); font-weight: 600; }
@@ -197,6 +199,10 @@
     h1 { font-size: 16px; }
     .btn { padding: 0 15px; }
     .lang button { padding: 0 11px; }
+    /* Icon only, but the text stays available to screen readers */
+    .full { width: 42px; padding: 0; display: grid; place-items: center; }
+    .full svg { display: block; }
+    .full span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     main { grid-template-columns: minmax(0, 1fr); gap: 18px; }
     .templates .strip { margin: 0 -16px; padding-left: 16px; padding-right: 16px; }
     .form { padding: 22px 18px 24px; }
@@ -212,7 +218,10 @@
     .toast { bottom: calc(136px + env(safe-area-inset-bottom)); width: max-content; }
   }
   @media (max-width: 420px) {
-    h1 { flex-basis: 100%; }
+    h1 { flex: 1 0 calc(100% - 52px); }
+    .full { order: 1; }
+    header .lang, #theme { order: 2; }
+    h1:has(~ .full[hidden]) { flex-basis: 100%; }
     header .lang { margin-right: auto; }
   }
 </style>
@@ -223,9 +232,13 @@
     <h1 data-t="app"></h1>
     <div class="lang" role="group" aria-label="Language">
       <button type="button" data-lang="en" lang="en">English</button>
-      <button type="button" data-lang="ja" lang="ja">日本語</button>
+      <button type="button" data-lang="ja" title="日本語">JPN</button>
     </div>
     <button type="button" class="btn" id="theme"></button>
+    <button type="button" class="btn full" id="full" hidden>
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path id="full-icon"/></svg>
+      <span id="full-text"></span>
+    </button>
   </header>
 
   <main>
@@ -294,6 +307,7 @@ const TEXT = {
     copy: 'Copy XML', copied: 'Copied', undo: 'Undo', cancel: 'Cancel', saveShort: 'Save',
     nameLabel: 'Template Name', nameNote: 'Using an existing name replaces that template.',
     night: 'Night Mode', day: 'Day Mode',
+    full: 'Full Screen', exitFull: 'Exit Full Screen', fullFailed: 'This browser did not allow full screen.',
     chars: n => `${n.toLocaleString('en')} ${n === 1 ? 'Character' : 'Characters'}`,
     blanks: n => `${n} ${n === 1 ? 'Blank' : 'Blanks'} Left to Fill`,
     empty: 'Your prompt appears here as you write.',
@@ -323,6 +337,7 @@ const TEXT = {
     copy: 'XMLをコピー', copied: 'コピーしました', undo: '元に戻す', cancel: 'やめる', saveShort: '保存',
     nameLabel: 'テンプレートの名前', nameNote: '同じ名前があれば、上書きします。',
     night: 'ナイトモード', day: 'デイモード',
+    full: '全画面', exitFull: '全画面を終了', fullFailed: 'このブラウザでは全画面にできませんでした。',
     chars: n => `${n.toLocaleString('ja')}文字`,
     blanks: n => `まだ埋めていない所が${n}か所`,
     empty: '書き始めると、ここに指示文ができていきます。',
@@ -538,6 +553,18 @@ function drawTheme() {
   document.querySelector('meta[name="theme-color"]').content = night ? '#232326' : '#e8e8eb';
 }
 
+// Safari before 16.4 only has the prefixed names. iPhones have neither, so the button stays hidden there.
+const root = document.documentElement;
+const canFull = document.fullscreenEnabled || document.webkitFullscreenEnabled;
+const isFull = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+function drawFull() {
+  $('full').hidden = !canFull;
+  $('full-text').textContent = $('full').title = isFull() ? T.exitFull : T.full;
+  $('full-icon').setAttribute('d', isFull()
+    ? 'M6 2v4H2M10 2v4h4M6 14v-4H2M10 14v-4h4'
+    : 'M2 6V2h4M14 6V2h-4M2 10v4h4M14 10v4h-4');
+}
+
 function drawAll() {
   T = TEXT[lang];
   document.documentElement.lang = lang;
@@ -545,7 +572,7 @@ function drawAll() {
   document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === lang));
   clearTimeout(copyTimer);
   $('copy').textContent = T.copy;
-  drawTheme(); drawTemplates(); drawFields(); drawOutput();
+  drawTheme(); drawFull(); drawTemplates(); drawFields(); drawOutput();
 }
 
 /* ---------- Actions ---------- */
@@ -690,6 +717,15 @@ $('theme').addEventListener('click', () => {
   try { localStorage.setItem('xpe.theme', next); } catch { /* the choice just lasts for this visit */ }
   drawTheme();
 });
+
+$('full').addEventListener('click', async () => {
+  try {
+    if (isFull()) await (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+    else await (root.requestFullscreen || root.webkitRequestFullscreen).call(root);
+  } catch { toast(T.fullFailed); }
+});
+// Also covers leaving with the Esc key.
+['fullscreenchange', 'webkitfullscreenchange'].forEach(n => document.addEventListener(n, drawFull));
 
 drawAll();
 </script>

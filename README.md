@@ -37,6 +37,7 @@ Only the first question is required. Questions you leave empty are left out of t
 - Live preview that highlights the part you are writing
 - English and Japanese
 - Day Mode and Night Mode
+- Full Screen (hidden where the browser does not support it, such as iPhone)
 - Works on phones, tablets and computers
 
 ## Privacy
