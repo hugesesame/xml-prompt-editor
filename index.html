@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="day">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>XML Prompt Editor</title>
+<meta name="description" content="Turn plain answers into clear XML prompts for any AI chat. No tags to type. Single HTML file, English and Japanese.">
+<meta name="theme-color" content="#e8e8eb">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%231d1d20'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%23fff' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..700&display=swap">
+<script>
+  // Set the theme before the first paint so Night Mode never flashes white.
+  (function () {
+    var t = null;
+    try { t = localStorage.getItem('xpe.theme'); } catch (e) {}
+    if (t !== 'day' && t !== 'night') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'night' : 'day';
+    document.documentElement.dataset.theme = t;
+  })();
+</script>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #e8e8eb;
+    --panel: #ebebee;
+    --well: #dfdfe4;
+    --ink: #1d1d20;
+    --muted: #57575f;
+    --line: #a3a3ad;
+    --solid: #1d1d20;
+    --on-solid: #f6f6f8;
+    --accent: #b93631;
+    --hi: rgba(255, 255, 255, .95);
+    --lo: rgba(140, 140, 156, .38);
+    --mark: rgba(255, 255, 255, .62);
+
+    --raised: -6px -6px 14px var(--hi), 7px 8px 18px var(--lo);
+    --raised-s: -3px -3px 7px var(--hi), 3px 4px 8px var(--lo);
+    --inset: inset 3px 3px 7px var(--lo), inset -3px -3px 7px var(--hi);
+
+    --sans: "Archivo", "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", "Meiryo", system-ui, sans-serif;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, "Hiragino Sans", "Noto Sans JP", monospace;
+  }
+  [data-theme="night"] {
+    color-scheme: dark;
+    --bg: #232326;
+    --panel: #27272a;
+    --well: #1d1d20;
+    --ink: #eeeef1;
+    --muted: #adadb6;
+    --line: #5e5e68;
+    --solid: #eeeef1;
+    --on-solid: #1d1d20;
+    --accent: #f58a80;
+    --hi: rgba(255, 255, 255, .055);
+    --lo: rgba(0, 0, 0, .5);
+    --mark: rgba(255, 255, 255, .08);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 400 15px/1.55 var(--sans);
+    -webkit-text-size-adjust: 100%;
+  }
+  h1, h2, p, ul { margin: 0; padding: 0; }
+  ul { list-style: none; }
+  button, input, textarea { font: inherit; color: inherit; }
+  button { border: 0; background: none; cursor: pointer; touch-action: manipulation; }
+  :focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+  .app { max-width: 1480px; margin: 0 auto; padding: 20px 28px 36px; }
+
+  /* Header */
+  header { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
+  h1 { font-size: 18px; font-weight: 700; font-stretch: 125%; margin-right: auto; line-height: 1.3; }
+
+  .btn {
+    min-height: 42px; padding: 0 18px; border-radius: 21px;
+    background: var(--panel); box-shadow: var(--raised-s);
+    font-weight: 600; font-size: 14px; white-space: nowrap;
+  }
+  .btn:active, .btn.pressed { box-shadow: var(--inset); background: var(--well); }
+  .btn.solid { background: var(--solid); color: var(--on-solid); }
+  .btn.solid:active { box-shadow: none; opacity: .82; }
+  @media (hover: hover) {
+    .btn:not(.solid):hover { color: var(--accent); }
+    .btn.solid:hover { opacity: .88; }
+  }
+
+  .lang { display: flex; border-radius: 21px; background: var(--well); box-shadow: var(--inset); padding: 4px; }
+  .lang button { min-height: 34px; padding: 0 14px; border-radius: 17px; font-size: 14px; color: var(--muted); }
+  .lang button[aria-pressed="true"] { background: var(--panel); box-shadow: var(--raised-s); color: var(--ink); font-weight: 600; }
+
+  /* Columns */
+  main { display: grid; grid-template-columns: 232px minmax(0, 1fr) minmax(340px, 420px); gap: 24px; align-items: start; }
+  .panel { background: var(--panel); border-radius: 26px; box-shadow: var(--raised); padding: 24px; min-width: 0; }
+  .side { position: sticky; top: 20px; max-height: calc(100dvh - 104px); }
+  h2 { font-size: 14px; font-weight: 600; color: var(--muted); }
+
+  /* Templates */
+  .templates { overflow-y: auto; }
+  .templates ul { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin: 14px 0 26px; }
+  .templates ul:empty { display: none; }
+  .templates li { display: flex; min-width: 0; position: relative; }
+  .pick {
+    flex: 1; min-width: 0; min-height: 44px; padding: 8px 18px; border-radius: 22px; text-align: left;
+    background: var(--panel); box-shadow: var(--raised-s); font-weight: 500;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .pick[aria-pressed="true"] { background: var(--well); box-shadow: var(--inset); font-weight: 700; }
+  @media (hover: hover) { .pick:hover { color: var(--accent); } }
+  .mine .pick { padding-right: 46px; }
+  .remove { position: absolute; right: 2px; top: 0; width: 44px; height: 44px; border-radius: 22px; color: var(--muted); display: grid; place-items: center; }
+  .remove svg { width: 14px; height: 14px; }
+  @media (hover: hover) { .remove:hover { color: var(--accent); } }
+  .note { font-size: 13px; color: var(--muted); }
+  .templates .none { margin-top: 8px; }
+
+  /* Form */
+  .form { padding: 28px 32px 32px; }
+  .field + .field { margin-top: 26px; }
+  .q { display: flex; align-items: baseline; gap: 12px; margin-bottom: 9px; }
+  .q label { font-weight: 600; font-size: 15px; word-break: auto-phrase; }
+  .q code { margin-left: auto; font: 13px var(--mono); color: var(--muted); white-space: nowrap; }
+  .field.lead label { font-size: 27px; font-weight: 700; font-stretch: 125%; line-height: 1.22; letter-spacing: -.01em; }
+  :lang(ja) .field.lead label { font-size: 24px; letter-spacing: 0; }
+  .field.lead .q { margin-bottom: 14px; }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+  .field.lead .dot { margin-left: 8px; vertical-align: middle; }
+  textarea, input[type="text"] {
+    display: block; width: 100%; border: 1px solid transparent; border-bottom-color: var(--line); border-radius: 18px;
+    background: var(--well); box-shadow: var(--inset); padding: 13px 18px;
+  }
+  textarea { resize: none; min-height: 50px; max-height: 440px; field-sizing: content; overflow-y: auto; line-height: 1.6; }
+  .lead textarea { min-height: 108px; font-size: 16px; }
+  textarea::placeholder { color: var(--muted); opacity: 1; }
+  textarea:focus, input[type="text"]:focus { outline: 2px solid var(--ink); outline-offset: 1px; }
+  .error { color: var(--accent); font-weight: 600; font-size: 14px; margin-top: 9px; }
+  .invalid textarea { border-color: var(--accent); }
+  .form-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 30px; }
+
+  /* Output */
+  .output { display: flex; flex-direction: column; gap: 14px; }
+  .out-head { display: flex; justify-content: space-between; align-items: baseline; }
+  .xml {
+    flex: 1 1 auto; min-height: 200px; overflow: auto; border-radius: 18px; background: var(--well); box-shadow: var(--inset);
+    padding: 14px 10px; font: 13px/1.65 var(--mono);
+  }
+  .block { padding: 5px 10px; border-radius: 10px; white-space: pre-wrap; overflow-wrap: anywhere; cursor: pointer; }
+  .block.active { background: var(--mark); }
+  .block b { font-weight: 700; }
+  .block .blank { color: var(--accent); font-weight: 700; }
+  .xml .none { padding: 5px 10px; color: var(--muted); font-family: var(--sans); font-size: 14px; }
+  .blanks { display: flex; align-items: center; gap: 9px; text-align: left; font-size: 14px; font-weight: 600; min-height: 44px; padding: 0 4px; }
+  .blanks span:last-child { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line); }
+  .copybar { display: flex; flex-direction: column; gap: 4px; }
+  .copy { min-height: 56px; border-radius: 28px; font-size: 17px; font-weight: 700; font-stretch: 112%; width: 100%; }
+
+  /* Dialog */
+  dialog { border: 0; border-radius: 26px; padding: 28px; width: min(420px, calc(100vw - 32px)); background: var(--panel); color: var(--ink); box-shadow: 0 24px 70px rgba(0, 0, 0, .35); }
+  dialog::backdrop { background: rgba(20, 20, 24, .45); }
+  dialog label { display: block; font-weight: 700; font-size: 19px; font-stretch: 118%; margin-bottom: 14px; }
+  dialog .note { margin-top: 10px; }
+  dialog .form-actions { justify-content: flex-end; margin-top: 22px; }
+
+  /* Toast */
+  .toast {
+    position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 5;
+    display: flex; align-items: center; gap: 6px; max-width: calc(100vw - 32px);
+    padding: 6px 22px; min-height: 50px; border-radius: 25px; background: var(--solid); color: var(--on-solid);
+    font-size: 14px; font-weight: 500; box-shadow: 0 10px 30px rgba(0, 0, 0, .28);
+  }
+  .toast button { min-height: 40px; padding: 0 10px; margin-right: -12px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
+  .toast button:focus-visible { outline-color: var(--on-solid); outline-offset: -2px; }
+
+  /* Two columns: templates become a strip on top */
+  @media (max-width: 1120px) {
+    main { grid-template-columns: minmax(0, 1fr) minmax(300px, 380px); }
+    .templates { grid-column: 1 / -1; position: static; max-height: none; overflow: visible; background: none; box-shadow: none; padding: 0; }
+    .templates .strip { display: flex; gap: 10px; overflow-x: auto; margin: 0 -28px; padding: 10px 28px 14px; scrollbar-width: none; }
+    .templates .strip::-webkit-scrollbar { display: none; }
+    .templates .strip ul { display: flex; margin: 0; flex: none; }
+    .templates .strip h2, .templates .none { display: none; }
+    .pick { max-width: 230px; }
+  }
+
+  /* One column: copy stays under the thumb */
+  @media (max-width: 760px) {
+    .app { padding: 14px 16px calc(150px + env(safe-area-inset-bottom)); }
+    header { flex-wrap: wrap; gap: 10px; margin-bottom: 8px; }
+    h1 { font-size: 16px; }
+    .btn { padding: 0 15px; }
+    .lang button { padding: 0 11px; }
+    main { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+    .templates .strip { margin: 0 -16px; padding-left: 16px; padding-right: 16px; }
+    .form { padding: 22px 18px 24px; }
+    .field.lead label { font-size: 23px; }
+    :lang(ja) .field.lead label { font-size: 21px; }
+    textarea, input[type="text"], .lead textarea { font-size: 16px; }
+    .output { position: static; max-height: none; padding: 20px 18px; }
+    .xml { max-height: none; }
+    .copybar {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 3; background: var(--panel);
+      padding: 8px 16px calc(12px + env(safe-area-inset-bottom)); box-shadow: 0 -6px 20px var(--lo);
+    }
+    .toast { bottom: calc(136px + env(safe-area-inset-bottom)); width: max-content; }
+  }
+  @media (max-width: 420px) {
+    h1 { flex-basis: 100%; }
+    header .lang { margin-right: auto; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1 data-t="app"></h1>
+    <div class="lang" role="group" aria-label="Language">
+      <button type="button" data-lang="en" lang="en">English</button>
+      <button type="button" data-lang="ja" lang="ja">日本語</button>
+    </div>
+    <button type="button" class="btn" id="theme"></button>
+  </header>
+
+  <main>
+    <nav class="panel side templates" aria-labelledby="h-templates">
+      <div class="strip">
+        <h2 id="h-templates" data-t="templates"></h2>
+        <ul id="builtin"></ul>
+        <h2 data-t="mine"></h2>
+        <ul class="mine" id="mine"></ul>
+      </div>
+      <p class="note none" id="mine-empty" data-t="mineEmpty"></p>
+    </nav>
+
+    <section class="panel form" id="form" aria-label="Prompt">
+      <div id="fields"></div>
+      <div class="form-actions">
+        <button type="button" class="btn" id="save" data-t="save"></button>
+        <button type="button" class="btn" id="clear" data-t="clear"></button>
+      </div>
+    </section>
+
+    <section class="panel side output" aria-labelledby="h-output">
+      <div class="out-head">
+        <h2 id="h-output" data-t="output"></h2>
+        <span class="note" id="count"></span>
+      </div>
+      <div class="xml" id="xml" tabindex="0" role="region" aria-labelledby="h-output"></div>
+      <p class="note" data-t="privacy"></p>
+      <div class="copybar">
+        <button type="button" class="blanks" id="blanks" hidden><span class="dot"></span><span id="blanks-text"></span></button>
+        <button type="button" class="btn solid copy" id="copy"></button>
+      </div>
+    </section>
+  </main>
+</div>
+
+<dialog id="dialog" aria-labelledby="name-label">
+  <form method="dialog" id="save-form">
+    <label for="name" id="name-label" data-t="nameLabel"></label>
+    <input type="text" id="name" maxlength="60" autocomplete="off" required>
+    <p class="note" data-t="nameNote"></p>
+    <div class="form-actions">
+      <button type="button" class="btn" id="cancel" data-t="cancel"></button>
+      <button type="submit" class="btn solid" data-t="saveShort"></button>
+    </div>
+  </form>
+</dialog>
+
+<div class="toast" id="toast" hidden><span id="toast-text"></span><button type="button" id="toast-undo" data-t="undo"></button></div>
+<div class="sr" id="live" role="status" aria-live="polite"></div>
+
+<script>
+'use strict';
+
+/* ---------- Text ---------- */
+
+// Order here is the order of the form and of the generated XML.
+const FIELDS = ['task', 'role', 'context', 'material', 'constraints', 'example', 'output_format'];
+
+const TEXT = {
+  en: {
+    app: 'XML Prompt Editor', templates: 'Templates', mine: 'My Templates',
+    mineEmpty: 'Templates you save will appear here.',
+    save: 'Save as Template', clear: 'Clear All', output: 'Your Prompt',
+    privacy: 'What you write stays in this browser. Paste the copied prompt into any AI chat.',
+    copy: 'Copy XML', copied: 'Copied', undo: 'Undo', cancel: 'Cancel', saveShort: 'Save',
+    nameLabel: 'Template Name', nameNote: 'Using an existing name replaces that template.',
+    night: 'Night Mode', day: 'Day Mode',
+    chars: n => `${n.toLocaleString('en')} ${n === 1 ? 'Character' : 'Characters'}`,
+    blanks: n => `${n} ${n === 1 ? 'Blank' : 'Blanks'} Left to Fill`,
+    empty: 'Your prompt appears here as you write.',
+    needTask: 'Start here: write what you want the AI to do.',
+    copiedMsg: 'Prompt copied.',
+    copiedBlanks: n => `Prompt copied with ${n} ${n === 1 ? 'blank' : 'blanks'} still to fill.`,
+    copyFailed: 'The browser blocked copying. Select the prompt text and copy it by hand.',
+    storeFailed: 'This browser is not allowing storage, so it could not be saved.',
+    loaded: n => `“${n}” replaced your text.`, cleared: 'Everything was cleared.',
+    saved: n => `“${n}” was saved.`, removed: n => `“${n}” was deleted.`, remove: n => `Delete ${n}`,
+    required: 'Required',
+    q: {
+      task: ['What do you want the AI to do?', 'Example: Write a reply that politely moves the meeting to next week.'],
+      role: ['Who should the AI act as?', 'Example: An experienced customer support writer'],
+      context: ['What should it know first?', 'Example: The customer has been waiting three days for an answer.'],
+      material: ['What text should it work with?', 'Paste an email, notes or an article here.'],
+      constraints: ['Any rules to follow?', 'Example: Under 150 words. No technical terms.'],
+      example: ['What does a good answer look like?', 'Paste a sample you like.'],
+      output_format: ['How should the answer be laid out?', 'Example: Three bullet points, then one closing sentence']
+    }
+  },
+  ja: {
+    app: 'XML Prompt Editor', templates: 'テンプレート', mine: '自分のテンプレート',
+    mineEmpty: '保存したテンプレートがここに並びます。',
+    save: 'テンプレートに保存', clear: 'すべて消す', output: 'できあがった指示文',
+    privacy: '書いた内容はこのブラウザの中だけに保存されます。コピーして、お使いのAIチャットに貼り付けてください。',
+    copy: 'XMLをコピー', copied: 'コピーしました', undo: '元に戻す', cancel: 'やめる', saveShort: '保存',
+    nameLabel: 'テンプレートの名前', nameNote: '同じ名前があれば、上書きします。',
+    night: 'ナイトモード', day: 'デイモード',
+    chars: n => `${n.toLocaleString('ja')}文字`,
+    blanks: n => `まだ埋めていない所が${n}か所`,
+    empty: '書き始めると、ここに指示文ができていきます。',
+    needTask: 'まず、AIにしてほしいことを書いてください。',
+    copiedMsg: '指示文をコピーしました。',
+    copiedBlanks: n => `コピーしました。埋めていない所が${n}か所あります。`,
+    copyFailed: 'ブラウザがコピーを許可しませんでした。指示文を選択して、手動でコピーしてください。',
+    storeFailed: 'このブラウザでは保存が許可されていないため、保存できませんでした。',
+    loaded: n => `「${n}」に置き換えました。`, cleared: 'すべて消しました。',
+    saved: n => `「${n}」を保存しました。`, removed: n => `「${n}」を削除しました。`, remove: n => `${n}を削除`,
+    required: '必須',
+    q: {
+      task: ['AIに何をしてほしいですか？', '例：打ち合わせを来週に延期したいと、丁寧に伝える返信を書いて'],
+      role: ['AIにどんな立場で答えてほしいですか？', '例：経験豊富なカスタマーサポート担当者'],
+      context: ['先に知っておいてほしいことは？', '例：お客様は3日前から返事を待っています'],
+      material: ['もとになる文章はありますか？', 'メール、メモ、記事などをここに貼り付けます'],
+      constraints: ['守ってほしいルールは？', '例：200文字以内。専門用語は使わない'],
+      example: ['お手本になる回答は？', '気に入っている文例を貼り付けます'],
+      output_format: ['どんな形で答えてほしいですか？', '例：箇条書き3つのあとに、まとめを1文']
+    }
+  }
+};
+
+// Square brackets mark the parts people replace with their own details.
+const TEMPLATES = [
+  { id: 'email',
+    en: { name: 'Email Reply', v: {
+      task: 'Write a reply to the email below. I want to [say what you want, such as move the meeting to next week].',
+      role: 'A considerate colleague who writes clear business email',
+      context: 'The sender is [who they are to you, such as a long-time client].',
+      material: '[Paste the email you received]',
+      constraints: 'Keep it under 150 words.\nDo not promise anything I have not mentioned.',
+      output_format: 'A subject line, then the body of the email' } },
+    ja: { name: 'メールの返信', v: {
+      task: '下のメールへの返信を書いてください。伝えたいことは［例：打ち合わせを来週に延期したい］です。',
+      role: 'わかりやすく気配りのあるビジネスメールを書く同僚',
+      context: '相手は［例：長くお付き合いのあるお客様］です。',
+      material: '［受け取ったメールを貼り付ける］',
+      constraints: '300文字以内にまとめる。\n私が書いていない約束はしない。',
+      output_format: '件名のあとに、メールの本文' } } },
+  { id: 'summary',
+    en: { name: 'Document Summary', v: {
+      task: 'Summarize the document below so that [who will read it] can understand it in one minute.',
+      material: '[Paste the document]',
+      constraints: 'Use only what the document says.\nIf something important is unclear, say so instead of guessing.',
+      output_format: 'One sentence with the conclusion, then up to five bullet points, then any deadlines or numbers to remember' } },
+    ja: { name: '資料の要約', v: {
+      task: '下の資料を、［読む人］が1分で理解できるように要約してください。',
+      material: '［資料の文章を貼り付ける］',
+      constraints: '資料に書かれていることだけを使う。\n大事な点があいまいな時は、推測せずにそう書く。',
+      output_format: '結論を1文、要点を箇条書きで5つまで、最後に覚えておくべき期限や数字' } } },
+  { id: 'proof',
+    en: { name: 'Proofreading', v: {
+      task: 'Proofread the text below. Fix mistakes and make hard-to-read sentences easier to follow.',
+      role: 'A careful editor who respects the writer’s voice',
+      context: 'This will be read by [your readers].',
+      material: '[Paste your text]',
+      constraints: 'Do not change the meaning or add new information.',
+      output_format: 'The corrected text first, then a list of what you changed and why' } },
+    ja: { name: '文章の校正', v: {
+      task: '下の文章を校正してください。間違いを直し、読みにくい文を読みやすくしてください。',
+      role: '書き手の持ち味を大切にする、ていねいな編集者',
+      context: 'この文章を読むのは［読者］です。',
+      material: '［自分の文章を貼り付ける］',
+      constraints: '意味を変えない。新しい情報を足さない。',
+      output_format: '直した文章を先に示し、そのあとに変更点と理由の一覧' } } },
+  { id: 'ideas',
+    en: { name: 'Idea Brainstorm', v: {
+      task: 'Suggest 10 ideas for [what you need ideas for].',
+      context: 'The people it is for: [your audience].\nAlready tried: [what you have done so far].',
+      constraints: 'Budget and time are limited to [your limits].\nInclude at least three ideas that are unusual but possible.',
+      output_format: 'A numbered list with a short name and one sentence for each idea, then the one you recommend and why' } },
+    ja: { name: 'アイデア出し', v: {
+      task: '［アイデアがほしいこと］について、案を10個出してください。',
+      context: '対象になる人：［届けたい相手］\nこれまでに試したこと：［試したこと］',
+      constraints: '使える予算と時間は［予算と期間］まで。\n変わっているけれど実現できる案を、3つ以上入れる。',
+      output_format: '番号付きの一覧で、案ごとに短い名前と説明を1文。最後に、おすすめの1案とその理由' } } },
+  { id: 'explain',
+    en: { name: 'Topic Explainer', v: {
+      task: 'Explain [the topic] so that I can describe it to someone else.',
+      role: 'A patient teacher',
+      context: 'What I already know: [your current knowledge, or “nothing yet”].',
+      constraints: 'Explain any special term the first time it appears.\nUse one everyday comparison.',
+      output_format: 'A two-sentence answer, then a fuller explanation, then three questions to check my understanding' } },
+    ja: { name: 'わかりやすい説明', v: {
+      task: '［知りたいこと］を、私がほかの人に説明できるように教えてください。',
+      role: '根気強く教えてくれる先生',
+      context: '今知っていること：［知っている範囲。なければ「まったく知らない」］',
+      constraints: '専門用語は、最初に出てきた時に説明する。\n身近なたとえを1つ使う。',
+      output_format: '2文の短い答え、くわしい説明、理解を確かめる質問3つの順' } } }
+];
+
+// Only the blanks we wrote ourselves count, so a "[1]" in someone's pasted text is left alone.
+const BLANKS = [...new Set(TEMPLATES.flatMap(t => ['en', 'ja'].flatMap(l =>
+  Object.values(t[l].v).flatMap(s => s.match(/\[[^\]]+\]|［[^］]+］/g) || []))))];
+const BLANK_RE = new RegExp('(' + BLANKS.map(b => b.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')', 'g');
+
+/* ---------- State ---------- */
+
+const $ = id => document.getElementById(id);
+const store = {
+  get(k, fallback) { try { const v = JSON.parse(localStorage.getItem('xpe.' + k)); return v ?? fallback; } catch { return fallback; } },
+  set(k, v) { try { localStorage.setItem('xpe.' + k, JSON.stringify(v)); return true; } catch { return false; } }
+};
+const clean = v => Object.fromEntries(FIELDS.map(f => [f, v && typeof v[f] === 'string' ? v[f] : '']));
+const builtin = (id, l) => clean(TEMPLATES.find(t => t.id === id)[l].v);
+const same = (a, b) => FIELDS.every(f => a[f] === b[f]);
+
+let lang = store.get('lang', 'en') === 'ja' ? 'ja' : 'en';
+let mine = store.get('mine', []);
+mine = Array.isArray(mine) ? mine.filter(t => t && typeof t.name === 'string').map(t => ({ name: t.name, v: clean(t.v) })) : [];
+const draft = store.get('draft', null);
+let values = draft ? clean(draft.v) : builtin('email', lang);
+let picked = draft ? draft.picked : 'email';   // built-in id, "my:<name>" or null
+let active = null;
+let T = TEXT[lang];
+
+/* ---------- XML ---------- */
+
+// Prompts are read by an AI, not a parser, so text stays as typed. The one thing that would
+// confuse the structure is a closing tag of the same name inside the text.
+const guard = (tag, s) => s.replace(new RegExp(`</(?=${tag}\\s*>)`, 'gi'), '&lt;/');
+const parts = () => FIELDS.filter(f => values[f].trim()).map(f => ({ tag: f, body: guard(f, values[f].trim()) }));
+const toXML = () => parts().map(p => `<${p.tag}>\n${p.body}\n</${p.tag}>`).join('\n\n');
+const countBlanks = () => FIELDS.reduce((n, f) => n + (values[f].match(BLANK_RE) || []).length, 0);
+
+/* ---------- Drawing ---------- */
+
+function el(tag, props, ...kids) {
+  const n = Object.assign(document.createElement(tag), props);
+  n.append(...kids);
+  return n;
+}
+
+function drawFields() {
+  $('fields').replaceChildren(...FIELDS.map(f => {
+    const lead = f === 'task';
+    const label = el('label', { htmlFor: 'f-' + f }, T.q[f][0]);
+    if (lead) {
+      const dot = el('span', { className: 'dot', id: 'need' });
+      dot.setAttribute('role', 'img');
+      dot.setAttribute('aria-label', T.required);
+      label.append(dot);
+    }
+    const area = el('textarea', { id: 'f-' + f, rows: lead ? 3 : 1, placeholder: T.q[f][1], value: values[f] });
+    area.dataset.f = f;
+    const box = el('div', { className: 'field' + (lead ? ' lead' : '') },
+      el('div', { className: 'q' }, label, el('code', {}, `<${f}>`)), area);
+    if (lead) {
+      area.required = true;
+      area.setAttribute('aria-describedby', 'task-error');
+      box.append(el('p', { className: 'error', id: 'task-error', hidden: true }));
+    }
+    return box;
+  }));
+  document.querySelectorAll('textarea').forEach(grow);
+}
+
+const canSize = CSS.supports('field-sizing', 'content');
+function grow(a) {
+  if (canSize) return;
+  a.style.height = 'auto';
+  a.style.height = a.scrollHeight + 2 + 'px';
+}
+
+function drawOutput() {
+  const list = parts();
+  $('xml').replaceChildren(...(list.length ? list.map(p => {
+    const body = p.body.split(BLANK_RE).map((s, i) => i % 2 ? el('span', { className: 'blank' }, s) : s);
+    const b = el('div', { className: 'block' + (p.tag === active ? ' active' : '') },
+      el('b', {}, `<${p.tag}>`), '\n', ...body, '\n', el('b', {}, `</${p.tag}>`));
+    b.dataset.f = p.tag;
+    return b;
+  }) : [el('p', { className: 'none' }, T.empty)]));
+  $('count').textContent = T.chars([...toXML()].length);
+  const n = countBlanks();
+  $('blanks').hidden = !n;
+  $('blanks-text').textContent = T.blanks(n);
+  const hasTask = !!values.task.trim();
+  $('need').hidden = hasTask;
+  if (hasTask) setError(false);
+}
+
+function setError(on) {
+  const e = $('task-error');
+  e.hidden = !on;
+  e.textContent = on ? T.needTask : '';
+  e.parentElement.classList.toggle('invalid', on);
+  $('f-task').setAttribute('aria-invalid', on);
+}
+
+function drawTemplates() {
+  const pick = (key, name) => {
+    const b = el('button', { type: 'button', className: 'pick', title: name }, name);
+    b.dataset.key = key;
+    b.setAttribute('aria-pressed', key === picked);
+    return b;
+  };
+  $('builtin').replaceChildren(...TEMPLATES.map(t => el('li', {}, pick(t.id, t[lang].name))));
+  $('mine').replaceChildren(...mine.map(t => {
+    const x = el('button', { type: 'button', className: 'remove' });
+    x.innerHTML = '<svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12"/></svg>';
+    x.setAttribute('aria-label', T.remove(t.name));
+    x.dataset.remove = t.name;
+    return el('li', {}, pick('my:' + t.name, t.name), x);
+  }));
+  $('mine-empty').hidden = mine.length > 0;
+}
+
+function drawTheme() {
+  const night = document.documentElement.dataset.theme === 'night';
+  $('theme').textContent = night ? T.day : T.night;
+  document.querySelector('meta[name="theme-color"]').content = night ? '#232326' : '#e8e8eb';
+}
+
+function drawAll() {
+  T = TEXT[lang];
+  document.documentElement.lang = lang;
+  document.querySelectorAll('[data-t]').forEach(n => { n.textContent = T[n.dataset.t]; });
+  document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === lang));
+  clearTimeout(copyTimer);
+  $('copy').textContent = T.copy;
+  drawTheme(); drawTemplates(); drawFields(); drawOutput();
+}
+
+/* ---------- Actions ---------- */
+
+const saveDraft = () => store.set('draft', { v: values, picked });
+
+let toastTimer, copyTimer, undoFn = null;
+function toast(msg, undo) {
+  clearTimeout(toastTimer);
+  undoFn = undo || null;
+  $('toast-text').textContent = msg;
+  $('toast-undo').hidden = !undo;
+  $('toast').hidden = false;
+  $('live').textContent = msg;
+  toastTimer = setTimeout(hideToast, undo ? 8000 : 4000);
+}
+function hideToast() { clearTimeout(toastTimer); $('toast').hidden = true; undoFn = null; $('live').textContent = ''; }
+
+function setValues(v, key) {
+  values = clean(v); picked = key;
+  saveDraft(); drawTemplates(); drawFields(); drawOutput();
+}
+
+// True when the form holds text that exists nowhere else.
+function hasOwnText() {
+  if (FIELDS.every(f => !values[f].trim())) return false;
+  if (TEMPLATES.some(t => same(values, builtin(t.id, 'en')) || same(values, builtin(t.id, 'ja')))) return false;
+  return !mine.some(t => same(values, t.v));
+}
+
+function choose(key) {
+  const own = key.startsWith('my:') ? mine.find(t => 'my:' + t.name === key) : null;
+  const next = own ? own.v : builtin(key, lang);
+  const name = own ? own.name : TEMPLATES.find(t => t.id === key)[lang].name;
+  const before = { v: values, picked }, risky = hasOwnText() && !same(values, next);
+  setValues(next, key);
+  if (risky) toast(T.loaded(name), () => setValues(before.v, before.picked)); else hideToast();
+}
+
+document.querySelector('.templates').addEventListener('click', e => {
+  const p = e.target.closest('.pick'), x = e.target.closest('.remove');
+  if (p) {
+    choose(p.dataset.key);
+    document.querySelector('.pick[aria-pressed="true"]')?.focus({ preventScroll: true });
+  } else if (x) {
+    const name = x.dataset.remove, before = mine, wasPicked = picked;
+    mine = mine.filter(t => t.name !== name);
+    if (picked === 'my:' + name) picked = null;
+    store.set('mine', mine); saveDraft(); drawTemplates();
+    toast(T.removed(name), () => { mine = before; picked = wasPicked; store.set('mine', mine); saveDraft(); drawTemplates(); });
+  }
+});
+
+$('fields').addEventListener('input', e => {
+  values[e.target.dataset.f] = e.target.value;
+  grow(e.target); saveDraft(); drawOutput();
+});
+$('fields').addEventListener('focusin', e => {
+  active = e.target.dataset.f || null;
+  let on = null;
+  document.querySelectorAll('.block').forEach(b => { if (b.classList.toggle('active', b.dataset.f === active)) on = b; });
+  // Scroll only inside the preview, never the page.
+  const box = $('xml');
+  if (on && box.scrollHeight > box.clientHeight) box.scrollTop += on.getBoundingClientRect().top - box.getBoundingClientRect().top - 14;
+});
+$('xml').addEventListener('click', e => {
+  const b = e.target.closest('.block');
+  if (b && getSelection().isCollapsed) $('f-' + b.dataset.f).focus();
+});
+
+$('blanks').addEventListener('click', () => {
+  const f = FIELDS.find(k => values[k].search(BLANK_RE) >= 0);
+  if (!f) return;
+  const m = values[f].match(BLANK_RE)[0], at = values[f].indexOf(m), a = $('f-' + f);
+  a.focus({ preventScroll: true });
+  a.setSelectionRange(at, at + m.length);
+  a.scrollIntoView({ block: 'center' });
+});
+
+async function copyText(s) {
+  try { await navigator.clipboard.writeText(s); return true; } catch { /* fall through */ }
+  const a = el('textarea', { value: s, className: 'sr' });
+  document.body.append(a); a.select();
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch { /* reported by caller */ }
+  a.remove();
+  return ok;
+}
+$('copy').addEventListener('click', async () => {
+  if (!values.task.trim()) { setError(true); $('f-task').focus({ preventScroll: true }); $('f-task').scrollIntoView({ block: 'center' }); return; }
+  const ok = await copyText(toXML());
+  $('copy').focus({ preventScroll: true });
+  if (!ok) return toast(T.copyFailed);
+  const n = countBlanks();
+  $('copy').textContent = T.copied;
+  clearTimeout(copyTimer);
+  copyTimer = setTimeout(() => { $('copy').textContent = T.copy; }, 2000);
+  if (n) toast(T.copiedBlanks(n)); else { hideToast(); $('live').textContent = T.copiedMsg; }
+});
+
+$('clear').addEventListener('click', () => {
+  if (FIELDS.every(f => !values[f])) return $('f-task').focus();
+  const before = { v: values, picked };
+  setValues({}, null);
+  toast(T.cleared, () => setValues(before.v, before.picked));
+  $('f-task').focus();
+});
+
+$('save').addEventListener('click', () => {
+  if (FIELDS.every(f => !values[f].trim())) { setError(true); $('f-task').focus(); return; }
+  $('name').value = picked && picked.startsWith('my:') ? picked.slice(3) : '';
+  $('dialog').showModal();
+  $('name').select();
+});
+$('cancel').addEventListener('click', () => $('dialog').close());
+$('name').addEventListener('input', () => $('name').setCustomValidity(''));
+$('save-form').addEventListener('submit', e => {
+  const name = $('name').value.trim();
+  if (!name) { e.preventDefault(); $('name').value = ''; $('name').reportValidity(); return; }
+  const before = mine, item = { name, v: { ...values } };
+  mine = mine.some(t => t.name === name) ? mine.map(t => t.name === name ? item : t) : [...mine, item];
+  if (!store.set('mine', mine)) { mine = before; toast(T.storeFailed); return; }
+  picked = 'my:' + name;
+  saveDraft(); drawTemplates();
+  toast(T.saved(name));
+});
+
+$('toast-undo').addEventListener('click', () => { const f = undoFn; hideToast(); if (f) f(); });
+
+document.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => {
+  if (b.dataset.lang === lang) return;
+  // An untouched template follows the language. Anything the person wrote stays as it is.
+  const t = TEMPLATES.find(t => same(values, builtin(t.id, lang)));
+  lang = b.dataset.lang;
+  if (t) values = builtin(t.id, lang);
+  store.set('lang', lang); saveDraft(); hideToast(); drawAll();
+}));
+
+$('theme').addEventListener('click', () => {
+  const next = document.documentElement.dataset.theme === 'night' ? 'day' : 'night';
+  document.documentElement.dataset.theme = next;
+  try { localStorage.setItem('xpe.theme', next); } catch { /* the choice just lasts for this visit */ }
+  drawTheme();
+});
+
+drawAll();
+</script>
+</body>
+</html>
