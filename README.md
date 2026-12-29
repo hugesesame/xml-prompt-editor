@@ -4,6 +4,8 @@ English | [日本語](README.ja.md)
 
 Answer a few plain questions and get a clearly structured XML prompt for any AI chat. You never type a tag.
 
+![The editor in Day Mode: templates on the left, questions in the middle, the finished XML prompt on the right](images/en-day.png)
+
 ## Why XML
 
 When instructions, background and pasted text run together, an AI can mistake one for another. XML tags mark where each part starts and ends:
@@ -39,6 +41,8 @@ Only the first question is required. Questions you leave empty are left out of t
 - Day Mode and Night Mode
 - Full Screen (hidden where the browser does not support it, such as iPhone)
 - Works on phones, tablets and computers
+
+![The same screen in Night Mode](images/en-night.png)
 
 ## Privacy
 
