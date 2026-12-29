@@ -55,3 +55,7 @@ Clearing your browser data also deletes your draft and saved templates.
 Download `index.html` and open it in a browser. There is nothing to install or build.
 
 To publish your own copy, push the repository to GitHub, open **Settings → Pages**, and deploy from the root of the `main` branch.
+
+## License
+
+[MIT](LICENSE)
