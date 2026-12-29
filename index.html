@@ -30,6 +30,8 @@
     --line: #a3a3ad;
     --solid: #1d1d20;
     --on-solid: #f6f6f8;
+    --main: #cdcdd5;
+    --main-hover: #c3c3cc;
     --accent: #b93631;
     --hi: rgba(255, 255, 255, .95);
     --lo: rgba(140, 140, 156, .38);
@@ -52,6 +54,8 @@
     --line: #5e5e68;
     --solid: #eeeef1;
     --on-solid: #1d1d20;
+    --main: #3f3f46;
+    --main-hover: #4a4a52;
     --accent: #f58a80;
     --hi: rgba(255, 255, 255, .055);
     --lo: rgba(0, 0, 0, .5);
@@ -88,11 +92,12 @@
     font-weight: 600; font-size: 14px; white-space: nowrap;
   }
   .btn:active, .btn.pressed { box-shadow: var(--inset); background: var(--well); }
-  .btn.solid { background: var(--solid); color: var(--on-solid); }
-  .btn.solid:active { box-shadow: none; opacity: .82; }
+  /* The main action: one step stronger than the other buttons, not a different material */
+  .btn.solid { background: var(--main); }
+  .btn.solid:active { box-shadow: var(--inset); }
   @media (hover: hover) {
     .btn:not(.solid):hover { color: var(--accent); }
-    .btn.solid:hover { opacity: .88; }
+    .btn.solid:hover { background: var(--main-hover); }
   }
 
   .full svg { display: none; width: 16px; height: 16px; }
