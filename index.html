@@ -124,10 +124,14 @@
   }
   .pick[aria-pressed="true"] { background: var(--well); box-shadow: var(--inset); font-weight: 700; }
   @media (hover: hover) { .pick:hover { color: var(--accent); } }
-  .mine .pick { padding-right: 46px; }
-  .remove { position: absolute; right: 2px; top: 0; width: 44px; height: 44px; border-radius: 22px; color: var(--muted); display: grid; place-items: center; }
-  .remove svg { width: 14px; height: 14px; }
-  @media (hover: hover) { .remove:hover { color: var(--accent); } }
+  /* Two buttons take room, so a long name may use a second line */
+  .mine .pick { padding-right: 80px; white-space: normal; overflow-wrap: anywhere; line-height: 1.35; }
+  .mine .pick span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+  .tool { position: absolute; top: 0; bottom: 0; width: 38px; border-radius: 19px; color: var(--muted); display: grid; place-items: center; }
+  .rename { right: 40px; }
+  .remove { right: 3px; }
+  .tool svg { width: 14px; height: 14px; }
+  @media (hover: hover) { .tool:hover { color: var(--accent); } }
   .note { font-size: 13px; color: var(--muted); }
   .templates .none { margin-top: 8px; }
 
@@ -289,7 +293,7 @@
   <form method="dialog" id="save-form">
     <label for="name" id="name-label" data-t="nameLabel"></label>
     <input type="text" id="name" maxlength="60" autocomplete="off" required>
-    <p class="note" data-t="nameNote"></p>
+    <p class="note" id="name-note" data-t="nameNote"></p>
     <div class="form-actions">
       <button type="button" class="btn" id="cancel" data-t="cancel"></button>
       <button type="submit" class="btn solid" data-t="saveShort"></button>
@@ -328,6 +332,8 @@ const TEXT = {
     storeFailed: 'This browser is not allowing storage, so it could not be saved.',
     loaded: n => `“${n}” replaced your text.`, cleared: 'Everything was cleared.',
     saved: n => `“${n}” was saved.`, removed: n => `“${n}” was deleted.`, remove: n => `Delete ${n}`,
+    rename: n => `Rename ${n}`, renameLabel: 'Rename Template', renamed: n => `Renamed to “${n}”.`,
+    nameTaken: 'Another template already uses this name.',
     required: 'Required',
     q: {
       task: ['What do you want the AI to do?', 'Example: Write a reply that politely moves the meeting to next week.'],
@@ -358,6 +364,8 @@ const TEXT = {
     storeFailed: 'このブラウザでは保存が許可されていないため、保存できませんでした。',
     loaded: n => `「${n}」に置き換えました。`, cleared: 'すべて消しました。',
     saved: n => `「${n}」を保存しました。`, removed: n => `「${n}」を削除しました。`, remove: n => `${n}を削除`,
+    rename: n => `${n}の名前を変更`, renameLabel: 'テンプレート名の変更', renamed: n => `名前を「${n}」に変えました。`,
+    nameTaken: 'この名前は、ほかのテンプレートで使われています。',
     required: '必須',
     q: {
       task: ['AIに何をしてほしいですか？', '例：打ち合わせを来週に延期したいと、丁寧に伝える返信を書いて'],
@@ -546,13 +554,21 @@ function drawTemplates() {
     b.setAttribute('aria-pressed', key === picked);
     return b;
   };
+  const tool = (kind, name, path) => {
+    const b = el('button', { type: 'button', className: 'tool ' + kind, title: T[kind](name) });
+    b.innerHTML = `<svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg>`;
+    b.setAttribute('aria-label', T[kind](name));
+    b.dataset[kind] = name;
+    return b;
+  };
   $('builtin').replaceChildren(...TEMPLATES.map(t => el('li', {}, pick(t.id, t[lang].name))));
   $('mine').replaceChildren(...mine.map(t => {
-    const x = el('button', { type: 'button', className: 'remove' });
-    x.innerHTML = '<svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12"/></svg>';
-    x.setAttribute('aria-label', T.remove(t.name));
-    x.dataset.remove = t.name;
-    return el('li', {}, pick('my:' + t.name, t.name), x);
+    const b = pick('my:' + t.name, '');
+    b.title = t.name;
+    b.append(el('span', {}, t.name));
+    return el('li', {}, b,
+      tool('rename', t.name, 'M9.5 2.2l2.3 2.3L4.6 11.7l-3 .7.7-3z'),
+      tool('remove', t.name, 'M2 2l10 10M12 2L2 12'));
   }));
   $('mine-empty').hidden = mine.length > 0;
 }
@@ -623,10 +639,12 @@ function choose(key) {
 }
 
 document.querySelector('.templates').addEventListener('click', e => {
-  const p = e.target.closest('.pick'), x = e.target.closest('.remove');
+  const p = e.target.closest('.pick'), x = e.target.closest('.remove'), n = e.target.closest('.rename');
   if (p) {
     choose(p.dataset.key);
     document.querySelector('.pick[aria-pressed="true"]')?.focus({ preventScroll: true });
+  } else if (n) {
+    openDialog(n.dataset.rename);
   } else if (x) {
     const name = x.dataset.remove, before = mine, wasPicked = picked;
     mine = mine.filter(t => t.name !== name);
@@ -693,21 +711,51 @@ $('clear').addEventListener('click', () => {
 
 $('save').addEventListener('click', () => {
   if (FIELDS.every(f => !values[f].trim())) { setError(true); $('f-task').focus(); return; }
-  $('name').value = picked && picked.startsWith('my:') ? picked.slice(3) : '';
+  openDialog(null);
+});
+
+// The same dialog saves a new template (null) or renames an existing one.
+let renaming = null;
+function openDialog(name) {
+  renaming = name;
+  $('name-label').textContent = name === null ? T.nameLabel : T.renameLabel;
+  $('name-note').hidden = name !== null;
+  $('name').value = name ?? (picked && picked.startsWith('my:') ? picked.slice(3) : '');
+  $('name').setCustomValidity('');
   $('dialog').showModal();
   $('name').select();
-});
+}
+
+function setMine(list, key) {
+  if (!store.set('mine', list)) { toast(T.storeFailed); return false; }
+  mine = list; picked = key;
+  saveDraft(); drawTemplates();
+  return true;
+}
+
+function renameTemplate(from, to) {
+  if (from === to) return;
+  const before = mine, wasPicked = picked;
+  if (!setMine(mine.map(t => t.name === from ? { ...t, name: to } : t), picked === 'my:' + from ? 'my:' + to : picked)) return;
+  toast(T.renamed(to), () => setMine(before, wasPicked));
+  // The list was redrawn, so put the keyboard back where it was once the dialog has closed.
+  setTimeout(() => [...document.querySelectorAll('.rename')].find(b => b.dataset.rename === to)?.focus());
+}
 $('cancel').addEventListener('click', () => $('dialog').close());
 $('name').addEventListener('input', () => $('name').setCustomValidity(''));
 $('save-form').addEventListener('submit', e => {
   const name = $('name').value.trim();
   if (!name) { e.preventDefault(); $('name').value = ''; $('name').reportValidity(); return; }
-  const before = mine, item = { name, v: { ...values } };
-  mine = mine.some(t => t.name === name) ? mine.map(t => t.name === name ? item : t) : [...mine, item];
-  if (!store.set('mine', mine)) { mine = before; toast(T.storeFailed); return; }
-  picked = 'my:' + name;
-  saveDraft(); drawTemplates();
-  toast(T.saved(name));
+  if (renaming !== null) {
+    if (name !== renaming && mine.some(t => t.name === name)) {
+      e.preventDefault(); $('name').setCustomValidity(T.nameTaken); $('name').reportValidity(); return;
+    }
+    renameTemplate(renaming, name);
+    return;
+  }
+  const item = { name, v: { ...values } };
+  const list = mine.some(t => t.name === name) ? mine.map(t => t.name === name ? item : t) : [...mine, item];
+  if (setMine(list, 'my:' + name)) toast(T.saved(name));
 });
 
 $('toast-undo').addEventListener('click', () => { const f = undoFn; hideToast(); if (f) f(); });

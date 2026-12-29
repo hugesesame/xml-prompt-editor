@@ -23,7 +23,7 @@ To come back easily, bookmark the page. On a phone, choose **Add to Home Screen*
 
 Only the first question is required. Questions you leave empty are left out of the prompt.
 
-If you use the same prompt often, press **Save as Template** to keep it under My Templates.
+If you use the same prompt often, press **Save as Template** to keep it under My Templates. Press the pencil next to a saved template to rename it, or the × to delete it.
 
 ## Why XML
 
@@ -46,7 +46,7 @@ Keep it under 150 words.
 ## Features
 
 - Five templates: Email Reply, Document Summary, Proofreading, Idea Brainstorm and Topic Explainer
-- Your own templates, saved in the browser
+- Your own templates, saved in the browser, with names you can change later
 - Live preview that highlights the part you are writing
 - English and Japanese
 - Day Mode and Night Mode
