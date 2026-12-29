@@ -2,9 +2,28 @@
 
 English | [日本語](README.ja.md)
 
+**Open the App: <https://hugesesame.github.io/xml-prompt-editor/>**
+
 Answer a few plain questions and get a clearly structured XML prompt for any AI chat. You never type a tag.
 
 ![The editor in Day Mode: templates on the left, questions in the middle, the finished XML prompt on the right](images/en-day.png)
+
+## Open the App
+
+Go to **<https://hugesesame.github.io/xml-prompt-editor/>** on a computer, tablet or phone. It is free, and there is no account to create and nothing to install.
+
+To come back easily, bookmark the page. On a phone, choose **Add to Home Screen** from the browser menu.
+
+## How to Use
+
+1. **Pick a template** close to what you need, such as Email Reply. To start from nothing, press **Clear All**.
+2. **Replace the parts in square brackets** with your own details. Press **Blanks Left to Fill** to jump to the next one.
+3. **Press Copy XML.**
+4. **Paste it into your AI chat** (ChatGPT, Claude, Gemini or any other) and send it.
+
+Only the first question is required. Questions you leave empty are left out of the prompt.
+
+If you use the same prompt often, press **Save as Template** to keep it under My Templates.
 
 ## Why XML
 
@@ -24,14 +43,6 @@ Keep it under 150 words.
 </constraints>
 ```
 
-## How to Use
-
-1. Pick a template, or press **Clear All** to start from nothing.
-2. Fill in the parts in square brackets. The **Blanks Left to Fill** link takes you to the next one.
-3. Press **Copy XML** and paste the result into your AI chat.
-
-Only the first question is required. Questions you leave empty are left out of the prompt.
-
 ## Features
 
 - Five templates: Email Reply, Document Summary, Proofreading, Idea Brainstorm and Topic Explainer
@@ -50,11 +61,35 @@ What you write is stored only in your browser and is never sent anywhere. The pa
 
 Clearing your browser data also deletes your draft and saved templates.
 
-## Run It Yourself
+## Use It on Your Own Computer
 
-Download `index.html` and open it in a browser. There is nothing to install or build.
+You can keep a copy on your computer and use it without an internet connection.
 
-To publish your own copy, push the repository to GitHub, open **Settings → Pages**, and deploy from the root of the `main` branch.
+1. [Download the ZIP file](https://github.com/hugesesame/xml-prompt-editor/archive/refs/heads/main.zip).
+2. Open the ZIP file to unpack it. On Windows, right-click it and choose **Extract All**. On a Mac, double-click it.
+3. In the unpacked folder, double-click **index.html**. The app opens in your browser.
+
+Keep `index.html` somewhere easy to find. It is the only file the app needs, so you can delete the rest.
+
+Your copy does not update itself. To get the latest version, download it again.
+
+## Common Questions
+
+**My saved templates are missing.**
+
+They are stored in the browser where you saved them. They do not appear in another browser, on another device, or in a private window. The website and a downloaded copy also keep separate templates.
+
+**There is no Full Screen button.**
+
+Some browsers, including those on iPhone, do not support it. Everything else works the same.
+
+**The copy button does not work.**
+
+Select the text under Your Prompt and copy it by hand.
+
+## Publish Your Own Copy
+
+For people who use GitHub: fork this repository, open **Settings → Pages**, and deploy from the root of the `main` branch. There is no build step.
 
 ## License
 
