@@ -21,6 +21,8 @@ To come back easily, bookmark the page. On a phone, choose **Add to Home Screen*
 3. **Press Copy XML.**
 4. **Paste it into your AI chat** (ChatGPT, Claude, Gemini or any other) and send it.
 
+To keep the prompt as a file, press **Export** instead. Chrome and Edge on a computer ask where to save it and what to call it. Other browsers use their own download setting, usually the Downloads folder.
+
 Only the first question is required. Questions you leave empty are left out of the prompt.
 
 If you use the same prompt often, press **Save as Template** to keep it under My Templates. Press the pencil next to a saved template to rename it, or the × to delete it.
@@ -47,6 +49,7 @@ Keep it under 150 words.
 
 - Six templates: Email Reply, Document Summary, Proofreading, Idea Brainstorm, Topic Explainer and App Development
 - Your own templates, saved in the browser, with names you can change later
+- Export to an `.xml` file, in a place you choose (Chrome and Edge on a computer)
 - Live preview that highlights the part you are writing
 - English and Japanese
 - Day Mode and Night Mode
@@ -86,6 +89,10 @@ Some browsers, including those on iPhone, do not support it. Everything else wor
 **The copy button does not work.**
 
 Select the text under Your Prompt and copy it by hand.
+
+**The exported file looks slightly different from the copied text.**
+
+The file has an extra `<prompt>` tag around everything, and signs such as `&` are written as `&amp;`. This lets other apps open it as a correct XML file. The meaning is the same.
 
 ## Publish Your Own Copy
 
